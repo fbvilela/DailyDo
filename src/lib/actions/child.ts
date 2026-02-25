@@ -17,7 +17,7 @@ export async function createChild(
     return { error: "Name is required" };
   }
 
-  db.insert(children).values({ firstName: firstName.trim() }).run();
+  await db.insert(children).values({ firstName: firstName.trim() });
 
   revalidatePath("/settings/children");
   return { success: true };
@@ -34,10 +34,10 @@ export async function updateChild(
     return { error: "Name is required" };
   }
 
-  db.update(children)
+  await db
+    .update(children)
     .set({ firstName: firstName.trim() })
-    .where(eq(children.id, id))
-    .run();
+    .where(eq(children.id, id));
 
   revalidatePath("/settings/children");
   return { success: true };
@@ -46,10 +46,10 @@ export async function updateChild(
 export async function deleteChild(formData: FormData) {
   const id = Number(formData.get("id"));
 
-  db.update(children)
+  await db
+    .update(children)
     .set({ deletedAt: new Date().toISOString() })
-    .where(eq(children.id, id))
-    .run();
+    .where(eq(children.id, id));
 
   revalidatePath("/settings/children");
 }

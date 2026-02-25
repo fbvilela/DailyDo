@@ -5,12 +5,12 @@ import { TaskTemplateForm } from "@/components/settings/template-form";
 import { TaskTemplateList } from "@/components/settings/template-list";
 import Link from "next/link";
 
-export default function TasksSettingsPage() {
-  const children = getActiveChildren().all();
+export default async function TasksSettingsPage() {
+  const children = await getActiveChildren();
 
   const templatesByChild: Record<number, Awaited<ReturnType<typeof getTaskTemplatesForChild>>> = {};
   for (const child of children) {
-    templatesByChild[child.id] = getTaskTemplatesForChild(child.id).all();
+    templatesByChild[child.id] = await getTaskTemplatesForChild(child.id);
   }
 
   return (

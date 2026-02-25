@@ -10,13 +10,13 @@ export async function toggleDailyTask(formData: FormData) {
   const isCompleted = formData.get("isCompleted") === "true";
   const date = formData.get("date") as string;
 
-  db.update(dailyTasks)
+  await db
+    .update(dailyTasks)
     .set({
       isCompleted: !isCompleted,
       completedAt: !isCompleted ? new Date().toISOString() : null,
     })
-    .where(eq(dailyTasks.id, id))
-    .run();
+    .where(eq(dailyTasks.id, id));
 
   revalidatePath(`/day/${date}`);
 }
@@ -33,14 +33,12 @@ export async function addAdHocTask(
 
   if (!title?.trim()) return { error: "Title is required" };
 
-  db.insert(dailyTasks)
-    .values({
-      childId,
-      title: title.trim(),
-      date,
-      isCompleted: false,
-    })
-    .run();
+  await db.insert(dailyTasks).values({
+    childId,
+    title: title.trim(),
+    date,
+    isCompleted: false,
+  });
 
   revalidatePath(`/day/${date}`);
   return { success: true };
@@ -50,7 +48,7 @@ export async function deleteAdHocTask(formData: FormData) {
   const id = Number(formData.get("id"));
   const date = formData.get("date") as string;
 
-  db.delete(dailyTasks).where(eq(dailyTasks.id, id)).run();
+  await db.delete(dailyTasks).where(eq(dailyTasks.id, id));
 
   revalidatePath(`/day/${date}`);
 }

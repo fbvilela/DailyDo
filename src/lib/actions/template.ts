@@ -25,14 +25,12 @@ export async function createTaskTemplate(
       ? recurrenceDaysRaw
       : null;
 
-  db.insert(taskTemplates)
-    .values({
-      childId,
-      title: title.trim(),
-      recurrence: recurrence as "daily" | "weekdays" | "weekends" | "specific_days",
-      recurrenceDays,
-    })
-    .run();
+  await db.insert(taskTemplates).values({
+    childId,
+    title: title.trim(),
+    recurrence: recurrence as "daily" | "weekdays" | "weekends" | "specific_days",
+    recurrenceDays,
+  });
 
   revalidatePath("/settings/tasks");
   return { success: true };
@@ -54,14 +52,14 @@ export async function updateTaskTemplate(
       ? recurrenceDaysRaw
       : null;
 
-  db.update(taskTemplates)
+  await db
+    .update(taskTemplates)
     .set({
       title: title.trim(),
       recurrence: recurrence as "daily" | "weekdays" | "weekends" | "specific_days",
       recurrenceDays,
     })
-    .where(eq(taskTemplates.id, id))
-    .run();
+    .where(eq(taskTemplates.id, id));
 
   revalidatePath("/settings/tasks");
   return { success: true };
@@ -71,10 +69,10 @@ export async function toggleTaskTemplateActive(formData: FormData) {
   const id = Number(formData.get("id"));
   const isActive = formData.get("isActive") === "true";
 
-  db.update(taskTemplates)
+  await db
+    .update(taskTemplates)
     .set({ isActive: !isActive })
-    .where(eq(taskTemplates.id, id))
-    .run();
+    .where(eq(taskTemplates.id, id));
 
   revalidatePath("/settings/tasks");
 }
@@ -82,7 +80,7 @@ export async function toggleTaskTemplateActive(formData: FormData) {
 export async function deleteTaskTemplate(formData: FormData) {
   const id = Number(formData.get("id"));
 
-  db.delete(taskTemplates).where(eq(taskTemplates.id, id)).run();
+  await db.delete(taskTemplates).where(eq(taskTemplates.id, id));
 
   revalidatePath("/settings/tasks");
 }

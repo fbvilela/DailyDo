@@ -5,8 +5,8 @@ import { ChildForm } from "@/components/settings/child-form";
 import { ChildList } from "@/components/settings/child-list";
 import Link from "next/link";
 
-export default function ChildrenSettingsPage() {
-  const children = getActiveChildren().all();
+export default async function ChildrenSettingsPage() {
+  const children = await getActiveChildren();
 
   return (
     <div className="p-4">

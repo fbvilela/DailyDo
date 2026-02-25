@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { getActiveChildren } from "@/db/queries";
-import { getDailyTasksForChildAndDate } from "@/db/queries";
+import { getActiveChildren, getDailyTasksForChildAndDate } from "@/db/queries";
 import { ensureAllTasksGenerated } from "@/lib/task-generator";
 import { DatePicker } from "@/components/daily/date-picker";
 import { TaskCheckbox } from "@/components/daily/task-checkbox";
@@ -15,7 +14,7 @@ export default async function DayPage({
   params: Promise<{ date: string }>;
 }) {
   const { date } = await params;
-  const children = getActiveChildren().all();
+  const children = await getActiveChildren();
 
   // Lazy generate tasks for all children on this date
   await ensureAllTasksGenerated(
@@ -24,17 +23,19 @@ export default async function DayPage({
   );
 
   // Fetch tasks per child
-  const childData = children.map((child) => {
-    const tasks = getDailyTasksForChildAndDate(child.id, date).all();
-    const completedTasks = tasks.filter((t) => t.isCompleted).length;
-    return {
-      child,
-      tasks,
-      completedTasks,
-      totalTasks: tasks.length,
-      allCompleted: tasks.length > 0 && completedTasks === tasks.length,
-    };
-  });
+  const childData = await Promise.all(
+    children.map(async (child) => {
+      const tasks = await getDailyTasksForChildAndDate(child.id, date);
+      const completedTasks = tasks.filter((t) => t.isCompleted).length;
+      return {
+        child,
+        tasks,
+        completedTasks,
+        totalTasks: tasks.length,
+        allCompleted: tasks.length > 0 && completedTasks === tasks.length,
+      };
+    })
+  );
 
   return (
     <div className="p-4">

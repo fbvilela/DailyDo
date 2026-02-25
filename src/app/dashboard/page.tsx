@@ -20,12 +20,12 @@ export default async function DashboardPage({
   const today = getTodayDateString();
   const weekStart = week ?? today;
   const weekDates = getWeekDates(weekStart);
-  const children = getActiveChildren().all();
+  const children = await getActiveChildren();
 
   // Get tasks for the week range (read-only, no lazy generation)
   const startDate = weekDates[0];
   const endDate = weekDates[6];
-  const weekTasks = getDailyTasksInRange(startDate, endDate).all();
+  const weekTasks = await getDailyTasksInRange(startDate, endDate);
 
   // Build status map: childId -> date -> status
   const statusMap: Record<number, Record<string, DayStatus>> = {};
@@ -52,7 +52,7 @@ export default async function DashboardPage({
   }
 
   // Dollar stats
-  const weekTotal = countDollarsInRange(children.map((c) => c.id), startDate, endDate);
+  const weekTotal = await countDollarsInRange(children.map((c) => c.id), startDate, endDate);
 
   // Month range
   const now = new Date(today);
@@ -60,10 +60,10 @@ export default async function DashboardPage({
   const monthEnd = formatDate(
     new Date(now.getFullYear(), now.getMonth() + 1, 0)
   );
-  const monthTotal = countDollarsInRange(children.map((c) => c.id), monthStart, monthEnd);
+  const monthTotal = await countDollarsInRange(children.map((c) => c.id), monthStart, monthEnd);
 
   // All time
-  const allTimeTotal = countAllTimeDollars(children.map((c) => c.id));
+  const allTimeTotal = await countAllTimeDollars(children.map((c) => c.id));
 
   return (
     <div className="p-4">
@@ -88,12 +88,12 @@ export default async function DashboardPage({
   );
 }
 
-function countDollarsInRange(childIds: number[], startDate: string, endDate: string): number {
+async function countDollarsInRange(childIds: number[], startDate: string, endDate: string): Promise<number> {
   if (childIds.length === 0) return 0;
 
   let total = 0;
   for (const childId of childIds) {
-    const tasks = db
+    const tasks = await db
       .select({
         date: dailyTasks.date,
         total: sql<number>`count(*)`,
@@ -107,8 +107,7 @@ function countDollarsInRange(childIds: number[], startDate: string, endDate: str
           lte(dailyTasks.date, endDate)
         )
       )
-      .groupBy(dailyTasks.date)
-      .all();
+      .groupBy(dailyTasks.date);
 
     for (const row of tasks) {
       if (row.total > 0 && row.completed === row.total) {
@@ -120,12 +119,12 @@ function countDollarsInRange(childIds: number[], startDate: string, endDate: str
   return total;
 }
 
-function countAllTimeDollars(childIds: number[]): number {
+async function countAllTimeDollars(childIds: number[]): Promise<number> {
   if (childIds.length === 0) return 0;
 
   let total = 0;
   for (const childId of childIds) {
-    const tasks = db
+    const tasks = await db
       .select({
         date: dailyTasks.date,
         total: sql<number>`count(*)`,
@@ -133,8 +132,7 @@ function countAllTimeDollars(childIds: number[]): number {
       })
       .from(dailyTasks)
       .where(eq(dailyTasks.childId, childId))
-      .groupBy(dailyTasks.date)
-      .all();
+      .groupBy(dailyTasks.date);
 
     for (const row of tasks) {
       if (row.total > 0 && row.completed === row.total) {
